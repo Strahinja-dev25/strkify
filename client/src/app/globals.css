@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --color-strkify-bg: #07090e;
+  --color-strkify-card: #111625;
+  --color-strkify-primary: #2563eb;
+  --color-strkify-sky: #38bdf8;
+  --color-strkify-text: #ffffff;
+  --color-strkify-muted: #94a3b8;
+}
+
+@theme inline {
+  --font-sans: var(--font-jakarta), system-ui, sans-serif;
+}
+
+body {
+  background-color: var(--color-strkify-bg);
+  color: var(--color-strkify-text);
+}
