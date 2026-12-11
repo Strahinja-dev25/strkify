@@ -1,0 +1,208 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum AnalyticsEventType {
+  PAGE_VIEW
+  SONG_VIEW
+  SONG_PLAY
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  username     String   @unique
+  passwordHash String
+  avatarUrl    String?
+  role         Role     @default(USER)
+  country      String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  playlists       Playlist[]
+  likedSongs      LikedSong[]
+  followedArtists ArtistFollow[]
+  songStats       UserSongStat[]
+  analyticsEvents AnalyticsEvent[]
+}
+
+model Artist {
+  id        String   @id @default(cuid())
+  name      String
+  bio       String?
+  imageUrl  String?
+  country   String?
+  viewCount Int      @default(0)
+  playCount Int      @default(0)
+  createdAt DateTime @default(now())
+
+  albums    Album[]
+  songs     SongArtist[]
+  followers ArtistFollow[]
+}
+
+model ArtistFollow {
+  userId     String
+  artistId   String
+  followedAt DateTime @default(now())
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  @@id([userId, artistId])
+}
+
+model Album {
+  id          String   @id @default(cuid())
+  title       String
+  releaseYear Int
+  coverUrl    String?
+  createdAt   DateTime @default(now())
+
+  artistId String
+  artist   Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+  songs    Song[]
+}
+
+model Genre {
+  id    String      @id @default(cuid())
+  name  String      @unique
+  slug  String      @unique
+  songs SongGenre[]
+}
+
+model Song {
+  id          String   @id @default(cuid())
+  title       String
+  duration    Int
+  audioUrl    String
+  coverUrl    String?
+  trackNumber Int?
+  country     String?
+  lyrics      Json?
+  viewCount   Int      @default(0)
+  playCount   Int      @default(0)
+  likeCount   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  albumId String?
+  album   Album?  @relation(fields: [albumId], references: [id], onDelete: SetNull)
+
+  artists         SongArtist[]
+  genres          SongGenre[]
+  playlists       PlaylistSong[]
+  likedBy         LikedSong[]
+  userStats       UserSongStat[]
+  analyticsEvents AnalyticsEvent[]
+}
+
+// M:N za saradnje (Feats) na pesmi
+model SongArtist {
+  songId    String
+  artistId  String
+  isPrimary Boolean @default(true)
+
+  song   Song   @relation(fields: [songId], references: [id], onDelete: Cascade)
+  artist Artist @relation(fields: [artistId], references: [id], onDelete: Cascade)
+
+  @@id([songId, artistId])
+}
+
+model SongGenre {
+  songId  String
+  genreId String
+
+  song  Song  @relation(fields: [songId], references: [id], onDelete: Cascade)
+  genre Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([songId, genreId])
+}
+
+model Playlist {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  coverUrl    String?
+  isPublic    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  userId String
+  user   User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  songs  PlaylistSong[]
+}
+
+model PlaylistSong {
+  playlistId String
+  songId     String
+  position   Int      @default(0)
+  addedAt    DateTime @default(now())
+
+  playlist Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  song     Song     @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@id([playlistId, songId])
+}
+
+model LikedSong {
+  userId  String
+  songId  String
+  likedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  song Song @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@id([userId, songId])
+}
+
+// Lična statistika korisnika (koliko je puta pustio / ponovio koju pesmu)
+model UserSongStat {
+  userId       String
+  songId       String
+  playCount    Int      @default(0)
+  repeatCount  Int      @default(0)
+  lastPlayedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  song Song @relation(fields: [songId], references: [id], onDelete: Cascade)
+
+  @@id([userId, songId])
+}
+
+// Analitika klikova, poseta, uređaja, OS-a, browsera i država za Top 50
+model AnalyticsEvent {
+  id         String             @id @default(cuid())
+  eventType  AnalyticsEventType
+  path       String?
+  country    String?
+  deviceType String?
+  os         String?
+  browser    String?
+  sessionId  String?
+  createdAt  DateTime           @default(now())
+
+  userId String?
+  user   User?   @relation(fields: [userId], references: [id], onDelete: SetNull)
+  songId String?
+  song   Song?   @relation(fields: [songId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([country, eventType])
+  @@index([songId, eventType])
+}

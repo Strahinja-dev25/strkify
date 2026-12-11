@@ -2,6 +2,8 @@ import express, { Request, Response } from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 
+import { prisma } from "./lib/prisma";
+
 dotenv.config();
 
 const app = express();
@@ -17,13 +19,23 @@ app.use(
 app.use(express.json());
 
 // Health Check ruta (standard u industriji da se proveri da li API radi)
-app.get("/api/health", (req: Request, res: Response) => {
-  res.status(200).json({
-    status: "ok",
-    app: "Strkify API",
-    poweredBy: "Strkium",
-    timestamp: new Date().toISOString(),
-  });
+app.get("/api/health", async (req: Request, res: Response) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.status(200).json({
+      status: "ok",
+      database: "connected",
+      app: "Strkify API",
+      poweredBy: "Strkium",
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error("Database connection error:", error);
+    res.status(500).json({
+      status: "error",
+      database: "disconnected",
+    });
+  }
 });
 
 app.listen(PORT, () => {
