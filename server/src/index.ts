@@ -1,8 +1,11 @@
 import express, { Request, Response } from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import cookieParser from "cookie-parser";
 
 import { prisma } from "./lib/prisma";
+
+import authRoutes from "./routes/auth.routes";
 
 dotenv.config();
 
@@ -17,6 +20,9 @@ app.use(
 );
 
 app.use(express.json());
+app.use(cookieParser());
+
+app.use("/api/auth", authRoutes);
 
 // Health Check ruta (standard u industriji da se proveri da li API radi)
 app.get("/api/health", async (req: Request, res: Response) => {
