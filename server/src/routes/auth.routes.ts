@@ -1,13 +1,16 @@
 import { Router, Request, Response } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
+
 import { prisma } from "../lib/prisma";
 import {
     clearAuthCookie,
     setAuthCookie,
     signAuthToken,
 } from "../lib/jwt";
+
 import { requireAuth } from "../middleware/auth.middleware";
+import { authLimiter } from "../middleware/rateLimit.middleware";
 
 const router = Router();
 
@@ -43,7 +46,7 @@ const loginSchema = z.object({
 });
 
 // 1. REGISTRACIJA: POST /api/auth/register
-router.post("/register", async (req: Request, res: Response) => {
+router.post("/register", authLimiter, async (req: Request, res: Response) => {
     try {
         const parsed = registerSchema.safeParse(req.body);
         if (!parsed.success) {
@@ -97,7 +100,7 @@ router.post("/register", async (req: Request, res: Response) => {
 });
 
 // 2. PRIJAVA: POST /api/auth/login (radi i sa emailom i sa username-om!)
-router.post("/login", async (req: Request, res: Response) => {
+router.post("/login", authLimiter, async (req: Request, res: Response) => {
     try {
         const parsed = loginSchema.safeParse(req.body);
         if (!parsed.success) {
